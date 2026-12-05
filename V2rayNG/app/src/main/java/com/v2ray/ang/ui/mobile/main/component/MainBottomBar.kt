@@ -52,7 +52,7 @@ import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
 import com.v2ray.ang.ui.mobile.main.MainAction
 import kotlinx.coroutines.launch
 
-private val KNOB_SIZE = 56.dp
+private val KNOB_SIZE = 48.dp
 private val BAR_MAX_WIDTH = 480.dp
 private const val TEXT_MAX_SP = 14f
 private const val TEXT_MIN_SP = 10f
@@ -89,69 +89,25 @@ fun MainBottomBar(
     val twoLinesHeight = with(LocalDensity.current) {
         (TEXT_MAX_SP * TEXT_LINE_HEIGHT_FACTOR * 2).sp.toDp()
     }
-    val trackHeight = maxOf(KNOB_SIZE + 4.dp, twoLinesHeight + 20.dp)
+    val trackHeight = KNOB_SIZE
     val knobInset = (trackHeight - KNOB_SIZE) / 2
 
     Box(
         modifier = modifier
             // On wide screens (tablets, landscape) the bar keeps a phone-like width and stays centered
             // instead of stretching across the whole screen.
-            .widthIn(max = BAR_MAX_WIDTH)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
+            .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 20.dp)
     ) {
         // Forced left-to-right so that the button stays on the physical right edge in every language;
         // the message below gets the real layout direction back.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(trackHeight)
+                    .align(Alignment.CenterEnd)
+                    .size(trackHeight)
             ) {
-                // The clipped layer is separate from the button so its shadow is never cut off.
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .shadow(elevation = 3.dp, shape = CircleShape)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
-                )
-                CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .fillMaxWidth()
-                            // Room for the button on the right; absolute so it does not flip with the language.
-                            .absolutePadding(left = 20.dp, right = KNOB_SIZE + knobInset + 8.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        // At most two lines of a fixed line height, shrinking the font if needed, so a longer
-                        // message (for example a ping result in Persian) never makes the bar taller.
-                        var fontSizeSp by remember(displayText) { mutableFloatStateOf(TEXT_MAX_SP) }
-                        Text(
-                            text = displayText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = fontSizeSp.sp,
-                                lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.None
-                                )
-                            ),
-                            textAlign = TextAlign.Start,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { layout ->
-                                if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
-                                    fontSizeSp = (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
-                                }
-                            },
-                            modifier = Modifier.semantics { contentDescription = displayText }
-                        )
-                    }
-                }
                 FloatingActionButton(
                     onClick = {
                         if (!isRunning) {

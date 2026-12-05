@@ -66,47 +66,47 @@ private val LightColor = lightColorScheme(
 )
 
 private val DarkColor = darkColorScheme(
-    primary = Color(0xFFC0C0C0), // Silver Gray
-    onPrimary = Color(0xFF303030), // Dark Gray
-    primaryContainer = Color(0xFF474747), // Gray
-    onPrimaryContainer = Color(0xFFE0E0E0), // Light Gray
-    secondary = Color(0xFFf97910), // Orange
-    onSecondary = Color(0xFF4E2600), // Dark Brown
-    secondaryContainer = Color(0xFF6F3800), // Brown
-    onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    tertiary = Color(0xFF83D6B5), // Mint Green
-    onTertiary = Color(0xFF00382E), // Dark Teal
-    tertiaryContainer = Color(0xFF005143), // Teal
-    onTertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    error = Color(0xFFFFB4AB), // Light Red
-    errorContainer = Color(0xFF93000A), // Dark Red
-    onError = Color(0xFF690005), // Deep Red
-    onErrorContainer = Color(0xFFFFDAD6), // Light Red
-    background = Color(0xFF1C1B1F), // Near Black
-    onBackground = Color(0xFFE6E1E5), // Light Gray
-    surface = Color(0xFF1C1B1F), // Near Black
-    onSurface = Color(0xFFE6E1E5), // Light Gray
-    surfaceVariant = Color(0xFF49454F), // Dark Gray
-    onSurfaceVariant = Color(0xFFCAC4D0), // Light Gray
-    outline = Color(0xFF938F99), // Grayish Purple
-    outlineVariant = Color(0xFF49454F), // Dark Gray
-    inverseSurface = Color(0xFFE6E1E5), // Light Gray
-    inverseOnSurface = Color(0xFF1C1B1F), // Near Black
-    inversePrimary = Color(0xFF000000), // Black
-    scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFFC0C0C0), // Silver Gray
-    surfaceContainerLowest = Color(0xFF0F0F12), // Near Black
-    surfaceContainerLow = Color(0xFF1A191D), // Dark Gray
-    surfaceContainer = Color(0xFF1E1D21), // Dark Gray
-    surfaceContainerHigh = Color(0xFF282729), // Dark Gray
-    surfaceContainerHighest = Color(0xFF333234), // Dark Gray
+    primary = Color(0xFF1EA7FF), // Cyan blue
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF0B1A33),
+    onPrimaryContainer = Color(0xFFCDEBFF),
+    secondary = Color(0xFFFFC93C), // Gold
+    onSecondary = Color(0xFF2B2000),
+    secondaryContainer = Color(0xFF4A3A0A),
+    onSecondaryContainer = Color(0xFFFFE9A6),
+    tertiary = Color(0xFF2BD9A0),
+    onTertiary = Color(0xFF00210C),
+    tertiaryContainer = Color(0xFF0B4A3A),
+    onTertiaryContainer = Color(0xFFCDEBFF),
+    error = Color(0xFFFF6B6B), // Light red (disconnected)
+    errorContainer = Color(0xFF7A1F1F),
+    onError = Color(0xFF3A0000),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF050B1A),
+    onBackground = Color(0xFFE6EEF9),
+    surface = Color(0xFF050B1A),
+    onSurface = Color(0xFFE6EEF9),
+    surfaceVariant = Color(0xFF0B1A33),
+    onSurfaceVariant = Color(0xFFA9BBD6),
+    outline = Color(0xFF3E5E8C),
+    outlineVariant = Color(0xFF16305A),
+    inverseSurface = Color(0xFFE6EEF9),
+    inverseOnSurface = Color(0xFF050B1A),
+    inversePrimary = Color(0xFF1EA7FF),
+    scrim = Color(0xFF000000),
+    surfaceTint = Color(0xFF1EA7FF),
+    surfaceContainerLowest = Color(0xFF030812),
+    surfaceContainerLow = Color(0xFF08142A),
+    surfaceContainer = Color(0xFF0B1B38),
+    surfaceContainerHigh = Color(0xFF102446),
+    surfaceContainerHighest = Color(0xFF152D57),
 )
 
 // Semantic Colors
-val colorPing = Color(0xFF009966) // Green
+val colorPing = Color(0xFF2BD9A0) // Green
 val colorPingRed = Color(0xFFFF0099) // Pink Red
-val colorConfigType = Color(0xFFf97910) // Orange
-val colorFabActive = Color(0xFFf97910) // Orange
+val colorConfigType = Color(0xFFFFC93C) // Orange
+val colorFabActive = Color(0xFF1EA7FF) // Orange
 val colorFabInactiveLight = Color(0xFF9C9C9C) // Gray
 val colorFabInactiveDark = Color(0xFF646464) // Dark Gray
 val dividerColorLight = Color(0xFFE0E0E0) // Light Gray
@@ -114,12 +114,12 @@ val dividerColorDark = Color(0xFF424242) // Dark Gray
 
 object ThemeManager {
     private val _themeMode = MutableStateFlow(
-        MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
+        MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "2") ?: "2"
     )
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _dynamicColorEnabled = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     )
     val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
@@ -135,9 +135,9 @@ object ThemeManager {
 
     fun refresh() {
         _themeMode.value =
-            MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
+            MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "2") ?: "2"
         _dynamicColorEnabled.value =
-            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     }
 }
 
