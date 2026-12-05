@@ -82,3 +82,4 @@ jobs:
       with:
         name: SDL-TUNEL-apk
         path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
+        #v2
