@@ -64,6 +64,7 @@ fun MainScreen(
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
     var showDelAllConfirm by remember { mutableStateOf(false) }
+    var showMyAccounts by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
@@ -149,11 +150,24 @@ fun MainScreen(
         )
     }
 
+    if (showMyAccounts) {
+        MyAccountsDialog(
+            groups = groups,
+            selectedGuid = selectedGuid,
+            onAction = onAction,
+            onDismiss = { showMyAccounts = false }
+        )
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             MainDrawerContent(
                 drawerState = drawerState,
+                onMyAccounts = {
+                    scope.launch { drawerState.close() }
+                    showMyAccounts = true
+                },
                 onNavigate = { route ->
                     scope.launch { drawerState.close() }
                     onNavigate(route)
@@ -214,6 +228,7 @@ fun MainScreen(
                             isRunning = isRunning,
                             onToggle = { onAction(MainAction.ToggleService) },
                             onAction = onAction,
+                            selectedGuid = selectedGuid,
                             modifier = Modifier.weight(1f)
                         )
                         if (groups.isNotEmpty()) {

@@ -734,7 +734,16 @@ object CoreOutboundBuilder {
             fingerprint = profileItem.fingerPrint.nullIfBlank(),
             alpn = profileItem.alpn?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.takeIf { !it.isNullOrEmpty() },
             echConfigList = profileItem.echConfigList.nullIfBlank(),
-            verifyPeerCertByName = profileItem.verifyPeerCertByName.nullIfBlank(),
+            verifyPeerCertByName = profileItem.verifyPeerCertByName.nullIfBlank()
+                ?: (if (com.v2ray.ang.handler.MmkvManager.decodeSettingsBool("sdl_auto_vcn", true) &&
+                    streamSecurity == AppConfig.TLS &&
+                    profileItem.publicKey.isNullOrBlank() &&
+                    profileItem.pinnedCA256.isNullOrBlank() &&
+                    sni.isNotNullEmpty() &&
+                    profileItem.server.isNotNullEmpty() &&
+                    Utils.isDomainName(profileItem.server) &&
+                    !sni.equals(profileItem.server, ignoreCase = true)
+                ) profileItem.server else null),
             pinnedPeerCertSha256 = profileItem.pinnedCA256.nullIfBlank(),
             publicKey = profileItem.publicKey.nullIfBlank(),
             shortId = profileItem.shortId.nullIfBlank(),

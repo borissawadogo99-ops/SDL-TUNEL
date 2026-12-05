@@ -21,6 +21,13 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Switch
+import com.v2ray.ang.handler.MmkvManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -64,7 +71,12 @@ internal val drawerItems = primaryDrawerItems + listOf(
 )
 
 @Composable
-fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
+fun MainDrawerContent(
+    drawerState: DrawerState,
+    onNavigate: (MainDestination) -> Unit,
+    onMyAccounts: () -> Unit = {},
+) {
+    var autoVcn by remember { mutableStateOf(MmkvManager.decodeSettingsBool("sdl_auto_vcn", true)) }
     val drawerScrollState = rememberScrollState()
 
     ModalDrawerSheet(
@@ -107,6 +119,34 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     )
                 }
             }
+            NavigationDrawerItem(
+                label = { Text("Mes comptes") },
+                selected = false,
+                onClick = onMyAccounts,
+                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "Certificat : nom du serveur\n(comptes avec SNI spécial)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = autoVcn,
+                    onCheckedChange = {
+                        autoVcn = it
+                        MmkvManager.encodeSettings("sdl_auto_vcn", it)
+                    }
+                )
+            }
+            AppDivider()
             drawerItems.forEachIndexed { index, item ->
                 if (index == primaryDrawerItems.size) AppDivider()
                 NavigationDrawerItem(

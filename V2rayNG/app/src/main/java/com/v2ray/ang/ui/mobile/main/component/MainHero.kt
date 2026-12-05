@@ -163,6 +163,7 @@ fun MainHero(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     onAction: (MainAction) -> Unit = {},
+    selectedGuid: String? = null,
 ) {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -171,6 +172,7 @@ fun MainHero(
     var sentTotal by remember { mutableLongStateOf(0L) }
     var recvTotal by remember { mutableLongStateOf(0L) }
     var netType by remember { mutableStateOf("") }
+    var showManual by remember { mutableStateOf(false) }
     var usageToday by remember { mutableLongStateOf(usageDays(1)) }
     var usageWeek by remember { mutableLongStateOf(usageDays(7)) }
     var usageMonthTotal by remember { mutableLongStateOf(usageMonth()) }
@@ -236,6 +238,9 @@ fun MainHero(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        if (showManual) {
+            ManualAddDialog(onAction = onAction, onDismiss = { showManual = false })
+        }
         Box(
             modifier = Modifier.size(176.dp),
             contentAlignment = Alignment.Center
@@ -326,6 +331,11 @@ fun MainHero(
         }
 
         Spacer(Modifier.height(8.dp))
+        ServerStatusCard(selectedGuid)
+        Spacer(Modifier.height(8.dp))
+        MessageCard()
+
+        Spacer(Modifier.height(8.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -355,6 +365,10 @@ fun MainHero(
                 HeroButton("Fichier", Modifier.weight(1f)) { onAction(MainAction.ImportConfigLocal) }
                 HeroButton("QR code", Modifier.weight(1f)) { onAction(MainAction.ImportQRcode) }
             }
+            Spacer(Modifier.height(8.dp))
+            PasteImportBox(onAction)
+            Spacer(Modifier.height(6.dp))
+            HeroButton("Ajouter manuellement", Modifier.fillMaxWidth()) { showManual = true }
         }
 
         Spacer(Modifier.height(8.dp))
