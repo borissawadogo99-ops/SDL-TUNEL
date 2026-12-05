@@ -88,9 +88,15 @@ private fun usageMonth(): Long {
 
 /** Session start and byte counters, kept while the app process lives. */
 private object HeroSession {
-    var startMs = 0L
-    var baseTx = 0L
-    var baseRx = 0L
+    var startMs: Long
+        get() = MmkvManager.decodeSettingsLong("sdl_session_start", 0L)
+        set(v) { MmkvManager.encodeSettings("sdl_session_start", v) }
+    var baseTx: Long
+        get() = MmkvManager.decodeSettingsLong("sdl_session_tx", 0L)
+        set(v) { MmkvManager.encodeSettings("sdl_session_tx", v) }
+    var baseRx: Long
+        get() = MmkvManager.decodeSettingsLong("sdl_session_rx", 0L)
+        set(v) { MmkvManager.encodeSettings("sdl_session_rx", v) }
 }
 
 private fun formatBytes(bytes: Long): String {
@@ -173,6 +179,9 @@ fun MainHero(
     LaunchedEffect(isRunning) {
         netType = networkType(context)
         if (!isRunning) {
+            // Right after the screen is re-opened the state can read "stopped" for a moment:
+            // wait before clearing, the effect is cancelled if the state turns "running".
+            delay(2500)
             HeroSession.startMs = 0L
             upRate = 0L
             downRate = 0L
@@ -209,7 +218,8 @@ fun MainHero(
 
     val scheme = MaterialTheme.colorScheme
     val accent = if (isRunning) scheme.tertiary else scheme.error
-    val duration = if (isRunning && HeroSession.startMs > 0L) now - HeroSession.startMs else 0L
+    val sessionStart = HeroSession.startMs
+    val duration = if (isRunning && sessionStart > 0L) now - sessionStart else 0L
 
     val pulse = rememberInfiniteTransition(label = "pulse")
     val ringScale by pulse.animateFloat(
