@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -211,7 +212,9 @@ fun MainScreen(
                     ) {
                         MainHero(
                             isRunning = isRunning,
-                            onToggle = { onAction(MainAction.ToggleService) }
+                            onToggle = { onAction(MainAction.ToggleService) },
+                            onAction = onAction,
+                            modifier = Modifier.weight(1f)
                         )
                         if (groups.isNotEmpty()) {
                         if (groups.size > 1) {
@@ -232,7 +235,7 @@ fun MainScreen(
 
                         HorizontalPager(
                             state = pagerState,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.height(170.dp),
                             userScrollEnabled = true,
                             beyondViewportPageCount = 1,
                             key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }

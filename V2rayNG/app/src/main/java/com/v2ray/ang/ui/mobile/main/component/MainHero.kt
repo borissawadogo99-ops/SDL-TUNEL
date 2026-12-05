@@ -16,6 +16,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +53,38 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.ui.mobile.compose.SdlPalettes
+import com.v2ray.ang.ui.mobile.compose.ThemeManager
+import com.v2ray.ang.ui.mobile.main.MainAction
+import androidx.compose.runtime.collectAsState
+
+private fun dayKey(offsetDays: Int): String {
+    val cal = Calendar.getInstance()
+    cal.add(Calendar.DAY_OF_YEAR, -offsetDays)
+    return "sdl_usage_" + SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.time)
+}
+
+private fun addUsage(bytes: Long) {
+    if (bytes <= 0L) return
+    val key = dayKey(0)
+    MmkvManager.encodeSettings(key, MmkvManager.decodeSettingsLong(key, 0L) + bytes)
+}
+
+private fun usageDays(days: Int): Long {
+    var total = 0L
+    for (i in 0 until days) total += MmkvManager.decodeSettingsLong(dayKey(i), 0L)
+    return total
+}
+
+private fun usageMonth(): Long {
+    val day = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
+    return usageDays(day)
+}
 
 /** Session start and byte counters, kept while the app process lives. */
 private object HeroSession {
@@ -122,6 +156,7 @@ fun MainHero(
     isRunning: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    onAction: (MainAction) -> Unit = {},
 ) {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -130,6 +165,10 @@ fun MainHero(
     var sentTotal by remember { mutableLongStateOf(0L) }
     var recvTotal by remember { mutableLongStateOf(0L) }
     var netType by remember { mutableStateOf("") }
+    var usageToday by remember { mutableLongStateOf(usageDays(1)) }
+    var usageWeek by remember { mutableLongStateOf(usageDays(7)) }
+    var usageMonthTotal by remember { mutableLongStateOf(usageMonth()) }
+    val paletteIndex by ThemeManager.palette.collectAsState()
 
     LaunchedEffect(isRunning) {
         netType = networkType(context)
@@ -156,6 +195,10 @@ fun MainHero(
             val rx = TrafficStats.getUidRxBytes(uid).coerceAtLeast(0L)
             upRate = (tx - lastTx).coerceAtLeast(0L)
             downRate = (rx - lastRx).coerceAtLeast(0L)
+            addUsage(upRate + downRate)
+            usageToday = usageDays(1)
+            usageWeek = usageDays(7)
+            usageMonthTotal = usageMonth()
             lastTx = tx
             lastRx = rx
             sentTotal = (tx - HeroSession.baseTx).coerceAtLeast(0L)
@@ -179,6 +222,7 @@ fun MainHero(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -270,6 +314,88 @@ fun MainHero(
             HeroInfoRow("Type", netType)
             HeroInfoRow("Pays", countryCode(context))
         }
+
+        Spacer(Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(scheme.surfaceContainer)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text("Consommation", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Spacer(Modifier.height(4.dp))
+            HeroInfoRow("Aujourd'hui", formatBytes(usageToday))
+            HeroInfoRow("7 derniers jours", formatBytes(usageWeek))
+            HeroInfoRow("Ce mois", formatBytes(usageMonthTotal))
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(scheme.surfaceContainer)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text("Importer un compte", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroButton("Coller", Modifier.weight(1f)) { onAction(MainAction.ImportClipboard) }
+                HeroButton("Fichier", Modifier.weight(1f)) { onAction(MainAction.ImportConfigLocal) }
+                HeroButton("QR code", Modifier.weight(1f)) { onAction(MainAction.ImportQRcode) }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(scheme.surfaceContainer)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text("Thème", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                SdlPalettes.forEachIndexed { index, p ->
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(p.primary)
+                            .border(
+                                if (index == paletteIndex) 3.dp else 0.dp,
+                                Color.White,
+                                CircleShape
+                            )
+                            .clickable { ThemeManager.setPalette(index) }
+                    )
+                }
+                Spacer(Modifier.width(2.dp))
+                Text(
+                    SdlPalettes.getOrNull(paletteIndex)?.name ?: "",
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 13.sp
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun HeroButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(scheme.primary)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }
 

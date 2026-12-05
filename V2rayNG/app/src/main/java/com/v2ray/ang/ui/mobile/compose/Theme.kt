@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -112,7 +113,42 @@ val colorFabInactiveDark = Color(0xFF646464) // Dark Gray
 val dividerColorLight = Color(0xFFE0E0E0) // Light Gray
 val dividerColorDark = Color(0xFF424242) // Dark Gray
 
+class SdlPalette(
+    val name: String,
+    val primary: Color,
+    val container: Color,
+    val tertiary: Color,
+    val secondary: Color,
+)
+
+val SdlPalettes = listOf(
+    SdlPalette("Bleu", Color(0xFF1EA7FF), Color(0xFF0B1A33), Color(0xFF2BD9A0), Color(0xFFFFC93C)),
+    SdlPalette("Vert", Color(0xFF1B8A3E), Color(0xFF10301B), Color(0xFF3DDC6E), Color(0xFFD4AF37)),
+    SdlPalette("Violet", Color(0xFF8B5CF6), Color(0xFF241A45), Color(0xFFC084FC), Color(0xFFFFC93C)),
+    SdlPalette("Orange", Color(0xFFF97910), Color(0xFF3A2008), Color(0xFFFFB366), Color(0xFF2BD9A0)),
+)
+
+private fun ColorScheme.withPalette(index: Int): ColorScheme {
+    val p = SdlPalettes.getOrElse(index) { SdlPalettes[0] }
+    return copy(
+        primary = p.primary,
+        primaryContainer = p.container,
+        tertiary = p.tertiary,
+        secondary = p.secondary,
+        surfaceTint = p.primary,
+        inversePrimary = p.primary,
+    )
+}
+
 object ThemeManager {
+    private val _palette = MutableStateFlow(MmkvManager.decodeSettingsInt("sdl_palette", 0))
+    val palette: StateFlow<Int> = _palette.asStateFlow()
+
+    fun setPalette(index: Int) {
+        MmkvManager.encodeSettings("sdl_palette", index)
+        _palette.value = index
+    }
+
     private val _themeMode = MutableStateFlow(
         MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "2") ?: "2"
     )
@@ -159,13 +195,14 @@ fun AppTheme(
     content: @Composable () -> Unit
 ) {
     val dynamicColor by ThemeManager.dynamicColorEnabled.collectAsState()
+    val paletteIndex by ThemeManager.palette.collectAsState()
     val context = LocalContext.current
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
-        darkTheme -> DarkColor
+        darkTheme -> DarkColor.withPalette(paletteIndex)
         else -> LightColor
     }
     val view = LocalView.current
