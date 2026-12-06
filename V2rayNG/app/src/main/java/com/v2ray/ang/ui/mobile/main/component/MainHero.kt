@@ -218,37 +218,6 @@ fun MainHero(
         }
     }
 
-    // Surveillance : si Internet ne passe plus dans le tunnel, on relance le service.
-    LaunchedEffect(isRunning) {
-        if (!isRunning) return@LaunchedEffect
-        var fails = 0
-        delay(25000)
-        while (true) {
-            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    val port = com.v2ray.ang.handler.SettingsManager.getSocksPort()
-                    val proxy = java.net.Proxy(java.net.Proxy.Type.SOCKS, java.net.InetSocketAddress("127.0.0.1", port))
-                    val c = java.net.URL("http://connectivitycheck.gstatic.com/generate_204").openConnection(proxy) as java.net.HttpURLConnection
-                    c.connectTimeout = 6000
-                    c.readTimeout = 6000
-                    val code = c.responseCode
-                    c.disconnect()
-                    code in 200..399
-                } catch (e: Exception) {
-                    false
-                }
-            }
-            if (ok) fails = 0 else fails++
-            if (fails >= 2) {
-                fails = 0
-                onAction(MainAction.RestartService)
-                delay(45000)
-            } else {
-                delay(15000)
-            }
-        }
-    }
-
     val scheme = MaterialTheme.colorScheme
     val accent = if (isRunning) scheme.tertiary else scheme.error
     val sessionStart = HeroSession.startMs
