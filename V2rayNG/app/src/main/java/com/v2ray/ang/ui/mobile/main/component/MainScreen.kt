@@ -61,6 +61,7 @@ fun MainScreen(
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val sdlCtx = androidx.compose.ui.platform.LocalContext.current
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
     var showDelAllConfirm by remember { mutableStateOf(false) }
@@ -243,7 +244,23 @@ fun MainScreen(
                     ) {
                         MainHero(
                             isRunning = isRunning,
-                            onToggle = { onAction(MainAction.ToggleService) },
+                            onToggle = {
+                                if (isRunning) {
+                                    onAction(MainAction.ToggleService)
+                                } else {
+                                    scope.launch {
+                                        if (serverReachable(selectedGuid)) {
+                                            onAction(MainAction.ToggleService)
+                                        } else {
+                                            android.widget.Toast.makeText(
+                                                sdlCtx,
+                                                "Serveur injoignable : connexion annulée",
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            },
                             onAction = onAction,
                             selectedGuid = selectedGuid,
                             modifier = Modifier.weight(1f)

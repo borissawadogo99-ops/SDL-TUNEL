@@ -61,6 +61,16 @@ private suspend fun tcpLatency(host: String, port: Int): Long = withContext(Disp
     }
 }
 
+/** True when the selected server answers on its TCP port (checked twice). */
+suspend fun serverReachable(guid: String?): Boolean {
+    val p = guid?.let { MmkvManager.decodeServerConfig(it) } ?: return true
+    val host = p.server
+    val port = p.serverPort?.toIntOrNull()
+    if (host.isNullOrBlank() || port == null) return true
+    if (tcpLatency(host, port) >= 0L) return true
+    return tcpLatency(host, port) >= 0L
+}
+
 @Composable
 private fun CardBox(content: @Composable () -> Unit) {
     Column(
