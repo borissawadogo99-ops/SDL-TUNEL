@@ -66,6 +66,7 @@ fun MainScreen(
     var showDelAllConfirm by remember { mutableStateOf(false) }
     var showMyAccounts by remember { mutableStateOf(false) }
     var showPrm by remember { mutableStateOf(false) }
+    var showExpiry by remember { mutableStateOf(false) }
     var showAddManual by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
@@ -152,7 +153,9 @@ fun MainScreen(
         )
     }
 
-    SdlSplash()
+    if (showExpiry) {
+        SdlExpiryDialog(guid = selectedGuid, onDismiss = { showExpiry = false })
+    }
     if (showPrm) {
         SdlPrmDialog(
             groups = groups,
@@ -245,7 +248,7 @@ fun MainScreen(
                             selectedGuid = selectedGuid,
                             modifier = Modifier.weight(1f)
                         )
-                        SdlBottomBar(onAdd = { showAddManual = true }, onPrm = { showPrm = true })
+                        SdlBottomBar(onAdd = { showAddManual = true }, onCal = { showExpiry = true }, onPrm = { showPrm = true })
                         if (false && groups.isNotEmpty()) {
                         if (groups.size > 1) {
                             GroupTabBar(

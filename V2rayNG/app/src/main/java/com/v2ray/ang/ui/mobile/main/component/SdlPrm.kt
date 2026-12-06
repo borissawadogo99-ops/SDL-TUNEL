@@ -95,32 +95,102 @@ private fun RoundIconButton(onClick: () -> Unit, content: @Composable () -> Unit
     ) { content() }
 }
 
-/** Bottom bar: "+" (add manually) and gear (SDL prm). */
+/** Bottom bar: "+" (add), calendar (expiry date) and gear (SDL prm), filling the whole width. */
 @Composable
-fun SdlBottomBar(onAdd: () -> Unit, onPrm: () -> Unit) {
+fun SdlBottomBar(onAdd: () -> Unit, onCal: () -> Unit, onPrm: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    @Composable
+    fun Pill(modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
+        Box(
+            modifier = modifier
+                .height(56.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(scheme.surfaceContainer)
+                .border(2.dp, scheme.primary, RoundedCornerShape(28.dp))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { content() }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RoundIconButton(onAdd) {
-            Text("+", color = MaterialTheme.colorScheme.onSurface, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Pill(Modifier.weight(1f), onAdd) {
+            Text("+", color = scheme.onSurface, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         }
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(27.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(27.dp))
-                .clickable(onClick = onPrm)
-                .padding(horizontal = 22.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
-            Text("  SDL prm", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Pill(Modifier.weight(1f), onCal) { Text("📆", fontSize = 26.sp) }
+        Pill(Modifier.weight(2f), onPrm) {
+            Text("⚙  SDL prm", color = scheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+private fun expKey(guid: String?) = "sdl_exp_" + (guid ?: "all")
+
+private fun fmtDate(ms: Long): String =
+    java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.FRANCE).apply {
+        timeZone = java.util.TimeZone.getTimeZone("UTC")
+    }.format(java.util.Date(ms))
+
+/** Card showing the expiry date of the selected account. */
+@Composable
+fun ExpiryCard(guid: String?) {
+    val scheme = MaterialTheme.colorScheme
+    val ms = MmkvManager.decodeSettingsLong(expKey(guid), 0L)
+    val text: String
+    var color = scheme.onSurface
+    if (ms <= 0L) {
+        text = "Non définie (appuie sur 📆)"
+    } else {
+        val days = Math.ceil((ms + 86400000L - System.currentTimeMillis()) / 86400000.0).toLong()
+        text = when {
+            days < 0 -> "${fmtDate(ms)} · expiré"
+            days == 0L -> "${fmtDate(ms)} · expire aujourd'hui"
+            else -> "${fmtDate(ms)} · reste $days jour(s)"
+        }
+        if (days <= 2) color = scheme.error
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(scheme.surfaceContainer)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Text("📆 EXPIRATION DU COMPTE", color = scheme.onSurfaceVariant, fontSize = 11.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Calendar to set the expiry date of the selected account. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SdlExpiryDialog(guid: String?, onDismiss: () -> Unit) {
+    val old = MmkvManager.decodeSettingsLong(expKey(guid), 0L)
+    val state = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = if (old > 0L) old else null
+    )
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { MmkvManager.encodeSettings(expKey(guid), it) }
+                onDismiss()
+            }) { Text("OK") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { MmkvManager.encodeSettings(expKey(guid), 0L); onDismiss() }) { Text("Effacer") }
+                TextButton(onClick = onDismiss) { Text("Annuler") }
+            }
+        }
+    ) {
+        androidx.compose.material3.DatePicker(state = state)
     }
 }
 
