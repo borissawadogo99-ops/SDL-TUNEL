@@ -65,6 +65,8 @@ fun MainScreen(
     val searchQuery = uiState.searchQuery
     var showDelAllConfirm by remember { mutableStateOf(false) }
     var showMyAccounts by remember { mutableStateOf(false) }
+    var showPrm by remember { mutableStateOf(false) }
+    var showAddManual by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
@@ -150,6 +152,18 @@ fun MainScreen(
         )
     }
 
+    SdlSplash()
+    if (showPrm) {
+        SdlPrmDialog(
+            groups = groups,
+            selectedGuid = selectedGuid,
+            onAction = onAction,
+            onDismiss = { showPrm = false }
+        )
+    }
+    if (showAddManual) {
+        ManualAddDialog(onAction = onAction, onDismiss = { showAddManual = false })
+    }
     if (showMyAccounts) {
         MyAccountsDialog(
             groups = groups,
@@ -231,7 +245,8 @@ fun MainScreen(
                             selectedGuid = selectedGuid,
                             modifier = Modifier.weight(1f)
                         )
-                        if (groups.isNotEmpty()) {
+                        SdlBottomBar(onAdd = { showAddManual = true }, onPrm = { showPrm = true })
+                        if (false && groups.isNotEmpty()) {
                         if (groups.size > 1) {
                             GroupTabBar(
                                 groups = groups,

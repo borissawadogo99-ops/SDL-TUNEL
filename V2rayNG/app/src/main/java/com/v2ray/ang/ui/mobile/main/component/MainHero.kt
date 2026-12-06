@@ -142,7 +142,7 @@ private fun networkType(context: Context): String = try {
 
 private fun operatorName(context: Context): String = try {
     val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-    tm.networkOperatorName.ifBlank { "Inconnu" }
+    tm.networkOperatorName.let { n -> if (n.isBlank()) "Inconnu" else if (n.contains("telecel", ignoreCase = true)) "ORANGE" else n }
 } catch (e: Exception) {
     "Inconnu"
 }
@@ -299,10 +299,12 @@ fun MainHero(
 
         Spacer(Modifier.height(10.dp))
         Text(
-            text = if (isRunning) "● Connecté" else "● Déconnecté",
+            text = if (isRunning) "Connected ✅ 🎉 Serg.🥳" else "● Déconnecté",
             color = accent,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = if (isRunning) 34.sp else 22.sp,
+            lineHeight = if (isRunning) 40.sp else 28.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            fontWeight = FontWeight.ExtraBold
         )
         Spacer(Modifier.height(10.dp))
 
@@ -350,26 +352,6 @@ fun MainHero(
             HeroInfoRow("Ce mois", formatBytes(usageMonthTotal))
         }
 
-        Spacer(Modifier.height(8.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(scheme.surfaceContainer)
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) {
-            Text("Importer un compte", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroButton("Coller", Modifier.weight(1f)) { onAction(MainAction.ImportClipboard) }
-                HeroButton("Fichier", Modifier.weight(1f)) { onAction(MainAction.ImportConfigLocal) }
-                HeroButton("QR code", Modifier.weight(1f)) { onAction(MainAction.ImportQRcode) }
-            }
-            Spacer(Modifier.height(8.dp))
-            PasteImportBox(onAction)
-            Spacer(Modifier.height(6.dp))
-            HeroButton("Ajouter manuellement", Modifier.fillMaxWidth()) { showManual = true }
-        }
 
         Spacer(Modifier.height(8.dp))
         Column(
