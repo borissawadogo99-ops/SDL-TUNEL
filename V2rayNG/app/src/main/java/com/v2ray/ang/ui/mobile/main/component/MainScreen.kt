@@ -162,7 +162,7 @@ fun MainScreen(
         )
     }
     if (showAddManual) {
-        ManualAddDialog(onAction = onAction, onDismiss = { showAddManual = false })
+        SdlAddDialog(onAction = onAction, onDismiss = { showAddManual = false })
     }
     if (showMyAccounts) {
         MyAccountsDialog(

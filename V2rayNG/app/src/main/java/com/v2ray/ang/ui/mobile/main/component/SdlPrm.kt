@@ -147,7 +147,6 @@ fun SdlPrmDialog(
     val scheme = MaterialTheme.colorScheme
     var refresh by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
-    var showManual by remember { mutableStateOf(false) }
     val items: List<Pair<String, ProfileItem>> = remember(groups, refresh) {
         groups.flatMap { g ->
             MmkvManager.decodeServerList(g.id).mapNotNull { guid ->
@@ -155,8 +154,6 @@ fun SdlPrmDialog(
             }
         }.distinctBy { it.first }
     }
-    if (showManual) ManualAddDialog(onAction = onAction, onDismiss = { showManual = false })
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -176,26 +173,6 @@ fun SdlPrmDialog(
                 TextButton(onClick = onDismiss) { Text("Fermer") }
             }
             Spacer(Modifier.height(8.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(scheme.surfaceContainer)
-                    .padding(12.dp)
-            ) {
-                Text("Importer un compte", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrmButton("Coller", Modifier.weight(1f)) { onAction(MainAction.ImportClipboard); onDismiss() }
-                    PrmButton("Fichier", Modifier.weight(1f)) { onAction(MainAction.ImportConfigLocal); onDismiss() }
-                    PrmButton("QR code", Modifier.weight(1f)) { onAction(MainAction.ImportQRcode); onDismiss() }
-                }
-                Spacer(Modifier.height(8.dp))
-                PasteImportBox(onAction)
-                Spacer(Modifier.height(6.dp))
-                PrmButton("Ajouter manuellement", Modifier.fillMaxWidth()) { showManual = true }
-            }
-            Spacer(Modifier.height(10.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -243,6 +220,53 @@ fun SdlPrmDialog(
                         }) { Text(if (confirmClear) "Confirmer ?" else "Tout effacer", color = scheme.error) }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** "+" : import an account (paste, file, QR code, manual). */
+@Composable
+fun SdlAddDialog(onAction: (MainAction) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    var showManual by remember { mutableStateOf(false) }
+    if (showManual) ManualAddDialog(onAction = onAction, onDismiss = { showManual = false; onDismiss() })
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(scheme.background)
+                .border(1.dp, scheme.primary.copy(alpha = 0.5f), RoundedCornerShape(22.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("+ Ajouter", color = scheme.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text("Fermer") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(scheme.surfaceContainer)
+                    .padding(12.dp)
+            ) {
+                Text("Importer un compte", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrmButton("Coller", Modifier.weight(1f)) { onAction(MainAction.ImportClipboard); onDismiss() }
+                    PrmButton("Fichier", Modifier.weight(1f)) { onAction(MainAction.ImportConfigLocal); onDismiss() }
+                    PrmButton("QR code", Modifier.weight(1f)) { onAction(MainAction.ImportQRcode); onDismiss() }
+                }
+                Spacer(Modifier.height(8.dp))
+                PasteImportBox(onAction)
+                Spacer(Modifier.height(6.dp))
+                PrmButton("Ajouter manuellement", Modifier.fillMaxWidth()) { showManual = true }
             }
         }
     }
