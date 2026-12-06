@@ -253,12 +253,52 @@ fun ManualAddDialog(onAction: (MainAction) -> Unit, onDismiss: () -> Unit) {
     var path by remember { mutableStateOf("/") }
     var ignoreCert by remember { mutableStateOf(MmkvManager.decodeSettingsBool("sdl_auto_vcn", true)) }
     var error by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+
+    fun fillFrom(text: String) {
+        val r = parseAccountLink(text.trim())
+        if (r == null) {
+            error = "Lien non reconnu (vmess://, vless:// ou trojan://)."
+            return
+        }
+        error = ""
+        proto = r["proto"] ?: proto
+        name = r["name"] ?: ""
+        host = r["host"] ?: ""
+        port = r["port"] ?: "80"
+        id = r["id"] ?: ""
+        net = r["net"] ?: "ws"
+        tls = r["tls"] == "1"
+        sni = r["sni"] ?: ""
+        hostHeader = r["hostHeader"] ?: ""
+        path = r["path"] ?: "/"
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ajouter manuellement") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    link, { link = it; if (it.contains("://")) fillFrom(it) },
+                    label = { Text("Colle le lien ici (remplissage auto)") },
+                    modifier = Modifier.fillMaxWidth(), maxLines = 3
+                )
+                Button(
+                    onClick = {
+                        try {
+                            val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            val t = cm.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+                            link = t
+                            fillFrom(t)
+                        } catch (e: Exception) {
+                            error = "Impossible de lire le presse-papiers."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Coller et remplir automatiquement", fontSize = 12.sp) }
+                Spacer(Modifier.height(8.dp))
                 Text("Protocole", fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("vmess" to "VMess", "vless" to "VLESS", "trojan" to "Trojan").forEach { (key, label) ->
@@ -320,4 +360,50 @@ fun ManualAddDialog(onAction: (MainAction) -> Unit, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
+}
+
+
+/** Reads a vmess:// vless:// or trojan:// link into form fields (null if unknown). */
+fun parseAccountLink(text: String): Map<String, String>? {
+    return try {
+        val t = text.lines().firstOrNull { it.contains("://") }?.trim() ?: return null
+        val scheme = t.substringBefore("://").lowercase()
+        val out = HashMap<String, String>()
+        if (scheme == "vmess") {
+            val raw = t.substringAfter("://").substringBefore("#").trim()
+            val bytes = try {
+                Base64.decode(raw, Base64.DEFAULT)
+            } catch (e: Exception) {
+                Base64.decode(raw, Base64.URL_SAFE or Base64.NO_PADDING)
+            }
+            val j = org.json.JSONObject(String(bytes))
+            out["proto"] = "vmess"
+            out["name"] = j.optString("ps")
+            out["host"] = j.optString("add")
+            out["port"] = j.optString("port", "80")
+            out["id"] = j.optString("id")
+            out["net"] = j.optString("net", "tcp").ifBlank { "tcp" }
+            out["tls"] = if (j.optString("tls").equals("tls", true)) "1" else "0"
+            out["sni"] = j.optString("sni")
+            out["hostHeader"] = j.optString("host")
+            out["path"] = j.optString("path", "/").ifBlank { "/" }
+            out
+        } else if (scheme == "vless" || scheme == "trojan") {
+            val u = android.net.Uri.parse(t)
+            out["proto"] = scheme
+            out["name"] = u.fragment.orEmpty()
+            out["host"] = u.host.orEmpty()
+            out["port"] = (if (u.port > 0) u.port else 443).toString()
+            out["id"] = u.userInfo.orEmpty()
+            out["net"] = u.getQueryParameter("type") ?: "tcp"
+            val sec = u.getQueryParameter("security") ?: "none"
+            out["tls"] = if (sec == "tls" || sec == "reality") "1" else "0"
+            out["sni"] = u.getQueryParameter("sni") ?: ""
+            out["hostHeader"] = u.getQueryParameter("host") ?: ""
+            out["path"] = (u.getQueryParameter("path") ?: "/").ifBlank { "/" }
+            out
+        } else null
+    } catch (e: Exception) {
+        null
+    }
 }
