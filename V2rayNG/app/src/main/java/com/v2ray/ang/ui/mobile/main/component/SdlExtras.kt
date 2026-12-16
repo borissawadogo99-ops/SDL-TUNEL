@@ -113,7 +113,7 @@ fun ServerStatusCard(selectedGuid: String?, modifier: Modifier = Modifier) {
             )
             if (profile != null) {
                 Text(
-                    "${profile.configType.name} · ${profile.server}:${profile.serverPort}",
+                    if (SdlGuard.isHidden(profile)) profile.configType.name else "${profile.configType.name} · ${profile.server}:${profile.serverPort}",
                     color = scheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )

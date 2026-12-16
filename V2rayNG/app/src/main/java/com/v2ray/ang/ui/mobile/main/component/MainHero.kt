@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -164,6 +165,7 @@ fun MainHero(
     modifier: Modifier = Modifier,
     onAction: (MainAction) -> Unit = {},
     selectedGuid: String? = null,
+    onSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -176,6 +178,7 @@ fun MainHero(
     var usageToday by remember { mutableLongStateOf(usageDays(1)) }
     var usageWeek by remember { mutableLongStateOf(usageDays(7)) }
     var usageMonthTotal by remember { mutableLongStateOf(usageMonth()) }
+    val hist = remember { androidx.compose.runtime.mutableStateListOf<Long>() }
     val paletteIndex by ThemeManager.palette.collectAsState()
 
     LaunchedEffect(isRunning) {
@@ -206,6 +209,8 @@ fun MainHero(
             val rx = TrafficStats.getUidRxBytes(uid).coerceAtLeast(0L)
             upRate = (tx - lastTx).coerceAtLeast(0L)
             downRate = (rx - lastRx).coerceAtLeast(0L)
+            hist.add(downRate)
+            if (hist.size > 30) hist.removeAt(0)
             addUsage(upRate + downRate)
             usageToday = usageDays(1)
             usageWeek = usageDays(7)
@@ -240,6 +245,34 @@ fun MainHero(
     ) {
         if (showManual) {
             ManualAddDialog(onAction = onAction, onDismiss = { showManual = false })
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))),
+                contentAlignment = Alignment.Center
+            ) { Text("SDL", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "SDL TUNEL",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable(onClick = onSettings),
+                contentAlignment = Alignment.Center
+            ) { Text("⚙", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp) }
         }
         Box(
             modifier = Modifier.size(176.dp),
@@ -316,6 +349,8 @@ fun MainHero(
             HeroStat("↑ Envoyé", formatBytes(sentTotal), formatRate(upRate), Modifier.weight(1f))
             HeroStat("↓ Reçu", formatBytes(recvTotal), formatRate(downRate), Modifier.weight(1f))
         }
+        Spacer(Modifier.height(8.dp))
+        SdlSpark(hist, accent)
 
         Spacer(Modifier.height(8.dp))
         Column(
@@ -353,41 +388,10 @@ fun MainHero(
             HeroInfoRow("7 derniers jours", formatBytes(usageWeek))
             HeroInfoRow("Ce mois", formatBytes(usageMonthTotal))
         }
-
-
         Spacer(Modifier.height(8.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(scheme.surfaceContainer)
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) {
-            Text("Thème", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                SdlPalettes.forEachIndexed { index, p ->
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(p.primary)
-                            .border(
-                                if (index == paletteIndex) 3.dp else 0.dp,
-                                Color.White,
-                                CircleShape
-                            )
-                            .clickable { ThemeManager.setPalette(index) }
-                    )
-                }
-                Spacer(Modifier.width(2.dp))
-                Text(
-                    SdlPalettes.getOrNull(paletteIndex)?.name ?: "",
-                    color = scheme.onSurfaceVariant,
-                    fontSize = 13.sp
-                )
-            }
-        }
+        SdlBars()
+
+
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -428,5 +432,62 @@ private fun HeroInfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
         Text("$label :", color = scheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(end = 8.dp))
         Text(value, color = scheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+
+@Composable
+private fun SdlSpark(values: List<Long>, color: Color) {
+    val bg = MaterialTheme.colorScheme.surfaceContainer
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(bg)
+    ) {
+        if (values.size < 2) return@Canvas
+        val max = (values.maxOrNull() ?: 1L).coerceAtLeast(1L).toFloat()
+        val stepX = size.width / (values.size - 1)
+        val path = androidx.compose.ui.graphics.Path()
+        values.forEachIndexed { i, v ->
+            val x = i * stepX
+            val y = size.height - 6f - (v / max) * (size.height - 12f)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, color, style = Stroke(width = 4f, cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+private fun SdlBars() {
+    val scheme = MaterialTheme.colorScheme
+    val vals = (6 downTo 0).map { MmkvManager.decodeSettingsLong(dayKey(it), 0L) }
+    val max = (vals.maxOrNull() ?: 1L).coerceAtLeast(1L)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(scheme.surfaceContainer)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Text("7 derniers jours", color = scheme.secondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().height(90.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            vals.forEachIndexed { i, v ->
+                val frac = (v.toFloat() / max.toFloat()).coerceIn(0.05f, 1f)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(frac)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (i == 6) scheme.tertiary else scheme.primary.copy(alpha = 0.55f))
+                )
+            }
+        }
     }
 }

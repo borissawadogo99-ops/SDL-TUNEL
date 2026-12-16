@@ -268,7 +268,7 @@ fun SdlPrmDialog(
                             )
                         }
                         Text(
-                            "${profile.configType.name} · ${profile.server}:${profile.serverPort}",
+                            if (SdlGuard.isHidden(profile)) profile.configType.name else "${profile.configType.name} · ${profile.server}:${profile.serverPort}",
                             fontSize = 12.sp, color = scheme.onSurfaceVariant
                         )
                         Row {

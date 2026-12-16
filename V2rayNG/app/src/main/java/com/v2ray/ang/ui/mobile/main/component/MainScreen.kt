@@ -45,9 +45,23 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainScreen(
     mainViewModel: MainViewModel,
-    onAction: (MainAction) -> Unit,
+    onActionRaw: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
 ) {
+    val guardCtx = androidx.compose.ui.platform.LocalContext.current
+    val onAction: (MainAction) -> Unit = { a ->
+        when {
+            a is MainAction.ImportBatchConfig &&
+                sdlHandleImport(guardCtx, a.configText) { link -> onActionRaw(MainAction.ImportBatchConfig(link)) } -> Unit
+            (a is MainAction.EditServer && SdlGuard.isHiddenGuid(a.guid)) ||
+                (a is MainAction.ShareQRCode && SdlGuard.isHiddenGuid(a.guid)) ||
+                (a is MainAction.ShareClipboard && SdlGuard.isHiddenGuid(a.guid)) ||
+                (a is MainAction.ShareFullContent && SdlGuard.isHiddenGuid(a.guid)) ||
+                (a == MainAction.ExportAll && SdlGuard.anyHidden()) ->
+                android.widget.Toast.makeText(guardCtx, "Compte protégé : détails masqués", android.widget.Toast.LENGTH_SHORT).show()
+            else -> onActionRaw(a)
+        }
+    }
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
@@ -67,6 +81,7 @@ fun MainScreen(
     var showDelAllConfirm by remember { mutableStateOf(false) }
     var showMyAccounts by remember { mutableStateOf(false) }
     var showPrm by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var showExpiry by remember { mutableStateOf(false) }
     var showAddManual by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
@@ -163,6 +178,14 @@ fun MainScreen(
             selectedGuid = selectedGuid,
             onAction = onAction,
             onDismiss = { showPrm = false }
+        )
+    }
+    if (showSettings) {
+        SdlSettingsDialog(
+            groups = groups,
+            selectedGuid = selectedGuid,
+            onAction = onAction,
+            onDismiss = { showSettings = false }
         )
     }
     if (showAddManual) {
@@ -263,6 +286,7 @@ fun MainScreen(
                             },
                             onAction = onAction,
                             selectedGuid = selectedGuid,
+                            onSettings = { showSettings = true },
                             modifier = Modifier.weight(1f)
                         )
                         SdlBottomBar(onAdd = { showAddManual = true }, onCal = { showExpiry = true }, onPrm = { showPrm = true })
